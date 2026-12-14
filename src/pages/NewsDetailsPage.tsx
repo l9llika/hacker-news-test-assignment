@@ -1,24 +1,144 @@
-import { Space, Typography } from "antd";
-import { Link, useParams } from "react-router-dom";
+import { useEffect } from 'react';
+import {
+  Alert,
+  Button,
+  Flex,
+  Space,
+  Spin,
+  Typography,
+} from 'antd';
+import { observer } from 'mobx-react-lite';
+import {
+  useHistory,
+  useParams,
+} from 'react-router-dom';
+import { newsDetailsStore } from '../stores/NewsDetailsStore';
+import { formatUnixTime } from '../utils/date';
 
 interface NewsDetailsRouteParams {
   id: string;
 }
 
-export function NewsDetailsPage() {
-  const { id } = useParams<NewsDetailsRouteParams>();
+export const NewsDetailsPage = observer(
+  function NewsDetailsPage() {
+    const { id } = useParams<NewsDetailsRouteParams>();
+    const history = useHistory();
 
-  return (
-    <Space direction="vertical" size="middle">
-      <Typography.Title level={2}>
-        Страница новости
-      </Typography.Title>
+    const newsId = Number(id);
+    const isValidNewsId =
+      Number.isInteger(newsId) && newsId > 0;
 
-      <Typography.Text>
-        ID новости: {id}
-      </Typography.Text>
+    useEffect(() => {
+      if (isValidNewsId) {
+        void newsDetailsStore.loadNews(newsId);
+      } else {
+        newsDetailsStore.reset();
+      }
 
-      <Link to="/">Вернуться к списку новостей</Link>
-    </Space>
-  )
-}
+      return () => {
+        newsDetailsStore.reset();
+      };
+    }, [isValidNewsId, newsId]);
+
+    const handleBack = (): void => {
+      history.push('/');
+    };
+
+    const handleRetry = (): void => {
+      if (isValidNewsId) {
+        void newsDetailsStore.loadNews(newsId);
+      }
+    };
+
+    const news = newsDetailsStore.news;
+
+    return (
+      <Flex vertical gap="large">
+        <Button
+          onClick={handleBack}
+          style={{ alignSelf: 'flex-start' }}
+        >
+          Назад к новостям
+        </Button>
+
+        {!isValidNewsId && (
+          <Alert
+            type="error"
+            showIcon
+            message="Некорректный идентификатор новости"
+            description={`Полученный идентификатор: ${id}`}
+          />
+        )}
+
+        {newsDetailsStore.isLoading && (
+          <Spin
+            size="large"
+            style={{
+              alignSelf: 'center',
+              marginTop: 48,
+            }}
+          />
+        )}
+
+        {newsDetailsStore.error && (
+          <Alert
+            type="error"
+            showIcon
+            message="Не удалось загрузить новость"
+            description={newsDetailsStore.error}
+            action={
+              <Button
+                size="small"
+                onClick={handleRetry}
+              >
+                Повторить
+              </Button>
+            }
+          />
+        )}
+
+        {news && (
+          <Flex
+            vertical
+            gap="middle"
+            component="article"
+          >
+            <Typography.Title
+              level={2}
+              style={{ margin: 0 }}
+            >
+              {news.title}
+            </Typography.Title>
+
+            <Typography.Link
+              href={
+                news.url ??
+                `https://news.ycombinator.com/item?id=${news.id}`
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {news.url
+                ? 'Открыть материал'
+                : 'Открыть обсуждение на Hacker News'}
+            </Typography.Link>
+
+            <Space size={[16, 8]} wrap>
+              <Typography.Text type="secondary">
+                Автор: {news.by}
+              </Typography.Text>
+
+              <Typography.Text type="secondary">
+                {formatUnixTime(news.time)}
+              </Typography.Text>
+
+              <Typography.Text type="secondary">
+                Комментариев: {news.descendants ?? 0}
+              </Typography.Text>
+            </Space>
+          </Flex>
+        )}
+      </Flex>
+    );
+  },
+);
