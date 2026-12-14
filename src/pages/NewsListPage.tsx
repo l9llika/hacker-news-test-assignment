@@ -1,18 +1,66 @@
-import { Space, Typography } from "antd";
-import { Link } from "react-router-dom";
+import { useEffect } from "react";
+import { Alert, Button, Empty, Flex, List, Spin, Typography } from "antd";
+import { observer } from "mobx-react-lite";
+import { newsListStore } from "../stores/NewsListStore";
+import { NewsListItem } from "../components/NewsListItem";
 
-export function NewsListPage() {
-  return (
-    <Space direction="vertical" size="middle">
-      <Typography.Title level={2}>
-        Последние новости
-      </Typography.Title>
+export const NewsListPage = observer(
+  function NewsListPage() {
+    useEffect(() => {
+      void newsListStore.loadNews();
+    }, []);
 
-      <Typography.Text>
-        Здесь список новостей...
-      </Typography.Text>
+    return (
+      <Flex vertical gap='large'>
+        <Typography.Title level={2}>
+          Последние новости
+        </Typography.Title>
 
-      <Link to='/news/1'>Открыть новость</Link>
-    </Space>
-  );
-}
+        {newsListStore.error && (
+          <Alert
+            type="error"
+            showIcon
+            message='Не удалось загрузить новости'
+            description={newsListStore.error}
+            action={
+              <Button
+                size="small"
+                onClick={() => {
+                  void newsListStore.loadNews();
+                }}
+              >
+                Повторить
+              </Button>
+            }
+          />
+        )}
+
+        {newsListStore.isInitialLoading && (
+          <Spin
+            size="large"
+            style={{
+              alignSelf: 'center',
+              marginTop: 48,
+            }}
+          />
+        )}
+
+        {!newsListStore.isInitialLoading &&
+          newsListStore.items.length === 0 &&
+          !newsListStore.error && (
+            <Empty description="Новости не найдены" />
+        )}
+
+        {newsListStore.items.length > 0 && (
+          <List
+            rowKey="id"
+            dataSource={newsListStore.items}
+            renderItem={(news) => (
+              <NewsListItem news={news} />
+            )}
+          />
+        )}
+      </Flex>
+    );
+  },
+);

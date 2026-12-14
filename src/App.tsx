@@ -1,5 +1,5 @@
 import { Layout, Typography } from "antd";
-import { Redirect, Route, Switch } from "react-router-dom";
+import { Route, Switch } from "react-router-dom";
 import { NewsDetailsPage } from "./pages/NewsDetailsPage";
 import { NewsListPage } from "./pages/NewsListPage";
 
