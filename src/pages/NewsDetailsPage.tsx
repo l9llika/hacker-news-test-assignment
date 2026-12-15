@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import {
   Alert,
   Button,
+  Empty,
   Flex,
   Space,
   Spin,
@@ -14,6 +15,7 @@ import {
 } from 'react-router-dom';
 import { newsDetailsStore } from '../stores/NewsDetailsStore';
 import { formatUnixTime } from '../utils/date';
+import { CommentItem } from '../components/CommentItem';
 
 interface NewsDetailsRouteParams {
   id: string;
@@ -48,6 +50,10 @@ export const NewsDetailsPage = observer(
       if (isValidNewsId) {
         void newsDetailsStore.loadNews(newsId);
       }
+    };
+
+    const handleRefreshComments = (): void => {
+      newsDetailsStore.refreshComments();
     };
 
     const news = newsDetailsStore.news;
@@ -98,45 +104,121 @@ export const NewsDetailsPage = observer(
         )}
 
         {news && (
-          <Flex
-            vertical
-            gap="middle"
-            component="article"
-          >
-            <Typography.Title
-              level={2}
-              style={{ margin: 0 }}
+          <>
+            <Flex
+              vertical
+              gap="middle"
+              component="article"
             >
-              {news.title}
-            </Typography.Title>
+              <Typography.Title
+                level={2}
+                style={{ margin: 0 }}
+              >
+                {news.title}
+              </Typography.Title>
 
-            <Typography.Link
-              href={
-                news.url ??
-                `https://news.ycombinator.com/item?id=${news.id}`
-              }
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              {news.url
-                ? 'Открыть материал'
-                : 'Открыть обсуждение на Hacker News'}
-            </Typography.Link>
+              <Typography.Link
+                href={
+                  news.url ??
+                  `https://news.ycombinator.com/item?id=${news.id}`
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {news.url
+                  ? 'Открыть материал'
+                  : 'Открыть обсуждение на Hacker News'}
+              </Typography.Link>
 
-            <Space size={[16, 8]} wrap>
-              <Typography.Text type="secondary">
-                Автор: {news.by}
-              </Typography.Text>
+              <Space size={[16, 8]} wrap>
+                <Typography.Text type="secondary">
+                  Автор: {news.by}
+                </Typography.Text>
 
-              <Typography.Text type="secondary">
-                {formatUnixTime(news.time)}
-              </Typography.Text>
+                <Typography.Text type="secondary">
+                  {formatUnixTime(news.time)}
+                </Typography.Text>
 
-              <Typography.Text type="secondary">
-                Комментариев: {news.descendants ?? 0}
-              </Typography.Text>
-            </Space>
-          </Flex>
+                <Typography.Text type="secondary">
+                  Комментариев: {news.descendants ?? 0}
+                </Typography.Text>
+              </Space>
+            </Flex>
+
+            <Flex vertical gap="middle">
+              <Flex
+                justify="space-between"
+                align="center"
+                wrap
+                gap="middle"
+              >
+                <Typography.Title
+                  level={3}
+                  style={{ margin: 0 }}
+                >
+                  Комментарии
+                </Typography.Title>
+
+                <Button
+                  onClick={handleRefreshComments}
+                  loading={
+                    newsDetailsStore.isCommentsLoading
+                  }
+                >
+                  Обновить комментарии
+                </Button>
+              </Flex>
+
+              {newsDetailsStore.commentsError && (
+                <Alert
+                  type="error"
+                  showIcon
+                  message="Не удалось загрузить комментарии"
+                  description={
+                    newsDetailsStore.commentsError
+                  }
+                  action={
+                    <Button
+                      size="small"
+                      onClick={handleRefreshComments}
+                    >
+                      Повторить
+                    </Button>
+                  }
+                />
+              )}
+
+              {newsDetailsStore.isCommentsLoading && (
+                <Spin
+                  style={{
+                    alignSelf: 'center',
+                    marginTop: 24,
+                  }}
+                />
+              )}
+
+              {!newsDetailsStore.isCommentsLoading &&
+                !newsDetailsStore.commentsError &&
+                newsDetailsStore.rootCommentIds.length ===
+                  0 && (
+                  <Empty description="Комментариев нет" />
+                )}
+
+              {newsDetailsStore.rootCommentIds.length >
+                0 && (
+                <Flex vertical gap="large">
+                  {newsDetailsStore.rootCommentIds.map(
+                    (commentId) => (
+                      <CommentItem
+                        key={commentId}
+                        commentId={commentId}
+                      />
+                    ),
+                  )}
+                </Flex>
+              )}
+            </Flex>
+          </>
         )}
       </Flex>
     );
