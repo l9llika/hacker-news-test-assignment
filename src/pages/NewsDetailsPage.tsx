@@ -59,7 +59,11 @@ export const NewsDetailsPage = observer(
     const news = newsDetailsStore.news;
 
     return (
-      <Flex vertical gap="large">
+      <Flex 
+        vertical
+        gap="large"
+        className="news-details-page"
+      >
         <Button
           onClick={handleBack}
           style={{ alignSelf: 'flex-start' }}
@@ -112,12 +116,14 @@ export const NewsDetailsPage = observer(
             >
               <Typography.Title
                 level={2}
+                className="news-title"
                 style={{ margin: 0 }}
               >
                 {news.title}
               </Typography.Title>
 
               <Typography.Link
+                className="news-details-link"
                 href={
                   news.url ??
                   `https://news.ycombinator.com/item?id=${news.id}`

@@ -9,10 +9,13 @@ interface NewsListItemProps {
 
 export function NewsListItem({ news }: NewsListItemProps) {
   return (
-    <List.Item>
+    <List.Item className="news-list-item">
       <List.Item.Meta 
         title={
-          <Link to={`/news/${news.id}`}>
+          <Link 
+            className="news-list-link"
+            to={`/news/${news.id}`}
+          >
             {news.title}
           </Link>
         }

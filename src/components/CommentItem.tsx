@@ -36,6 +36,10 @@ export const CommentItem = observer(
     const childIds = comment.kids ?? [];
     const hasChildren = childIds.length > 0;
 
+    const loadedChildIds = childIds.filter((childId) =>
+      newsDetailsStore.commentsById.has(childId),
+    );
+
     const isExpanded =
       newsDetailsStore.expandedIds.has(comment.id);
 
@@ -51,8 +55,15 @@ export const CommentItem = observer(
     const isUnavailable =
       comment.deleted === true || comment.dead === true;
 
+    const childrenContainerId =
+      `comment-children-${comment.id}`;
+
     return (
-      <Flex vertical gap="small">
+      <Flex
+        vertical
+        gap="small"
+        className="comment-item"
+      >
         <Space size={[8, 4]} wrap>
           <Typography.Text strong>
             {comment.by ?? 'Неизвестный автор'}
@@ -70,13 +81,7 @@ export const CommentItem = observer(
             Комментарий удалён или недоступен.
           </Typography.Text>
         ) : (
-          <Typography.Paragraph
-            style={{
-              marginBottom: 0,
-              whiteSpace: 'pre-wrap',
-              overflowWrap: 'anywhere',
-            }}
-          >
+          <Typography.Paragraph className="comment-text">
             {comment.text
               ? getCommentPlainText(comment.text)
               : 'Текст комментария недоступен.'}
@@ -87,6 +92,8 @@ export const CommentItem = observer(
           <Button
             type="link"
             size="small"
+            aria-expanded={isExpanded}
+            aria-controls={childrenContainerId}
             style={{
               alignSelf: 'flex-start',
               paddingInline: 0,
@@ -126,24 +133,34 @@ export const CommentItem = observer(
           />
         )}
 
-        {isExpanded && areChildrenLoaded && (
-          <Flex
-            vertical
-            gap="large"
-            style={{
-              marginLeft: 16,
-              paddingLeft: 12,
-              borderLeft: '1px solid #d9d9d9',
-            }}
-          >
-            {childIds.map((childId) => (
-              <CommentItem
-                key={childId}
-                commentId={childId}
-              />
-            ))}
-          </Flex>
-        )}
+        {isExpanded &&
+          areChildrenLoaded &&
+          loadedChildIds.length === 0 && (
+            <Typography.Text
+              id={childrenContainerId}
+              type="secondary"
+            >
+              Ответы недоступны.
+            </Typography.Text>
+          )}
+
+        {isExpanded &&
+          areChildrenLoaded &&
+          loadedChildIds.length > 0 && (
+            <Flex
+              id={childrenContainerId}
+              vertical
+              gap="large"
+              className="comment-children"
+            >
+              {loadedChildIds.map((childId) => (
+                <CommentItem
+                  key={childId}
+                  commentId={childId}
+                />
+              ))}
+            </Flex>
+          )}
       </Flex>
     );
   },
